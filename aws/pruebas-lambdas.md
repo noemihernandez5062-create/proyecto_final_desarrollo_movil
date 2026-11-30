@@ -1,6 +1,9 @@
 # Pruebas de las Lambdas (Function URL)
 
-Región: `us-east-1`. Las 3 URLs aceptan `POST` con cuerpo JSON y tienen CORS habilitado.
+Región: `us-east-1`. Las 3 URLs aceptan `POST` con cuerpo JSON. El CORS lo resuelve cada Lambda
+(devuelve `Access-Control-Allow-Origin: *`); por eso el CORS de la Function URL está deshabilitado
+(si se activan los dos, la respuesta llega con el encabezado repetido y el navegador la bloquea).
+La app envía el JSON como `text/plain` para evitar la petición previa `OPTIONS`.
 Se pueden probar con Postman (método POST, Body → raw → JSON) o con `curl` desde una terminal.
 
 ## 1. livenessGetSessionId — crear sesión de prueba de vida

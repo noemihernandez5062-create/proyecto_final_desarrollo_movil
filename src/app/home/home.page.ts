@@ -1,8 +1,13 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { ToastController } from '@ionic/angular/lazy';
+import { App } from '@capacitor/app';
 
 import { ResultadoComparacion, ResultadoLiveness, RostrosService } from '../services/rostros.service';
 import { Liveness } from '../plugins/liveness';
+
+// Confianza mínima (0-100) de Face Liveness para considerar que la persona es real
+// (el mismo valor que el proyecto anterior)
+const UMBRAL_LIVENESS = 90;
 
 @Component({
   selector: 'app-home',
@@ -24,16 +29,37 @@ export class HomePage {
   // Paso 3: comparación
   comparacion?: ResultadoComparacion;
 
-  constructor(private rostrosService: RostrosService, private toastCtrl: ToastController) {}
+  // La app es "zoneless" (sin zone.js): Angular solo redibuja la pantalla cuando se le avisa
+  // con markForCheck(). Las respuestas de los plugins nativos y de las Lambdas llegan después
+  // de un await, por eso se avisa en cada cambio de estado.
+  constructor(
+    private rostrosService: RostrosService,
+    private toastCtrl: ToastController,
+    private cdr: ChangeDetectorRef,
+  ) {
+    // Si Android cerró la app por falta de memoria mientras la cámara estaba abierta,
+    // Capacitor reinicia la app y entrega la foto en este evento (no en takePhoto).
+    App.addListener('appRestoredResult', (evento) => {
+      const webPath = evento.data?.webPath;
+      if (evento.pluginId === 'Camera' && evento.success && webPath) {
+        this.rostrosService.procesarFoto(webPath).then((foto) => {
+          this.fotoReferencia = foto;
+          this.reiniciarVerificacion();
+          this.cdr.markForCheck();
+        });
+      }
+    });
+  }
 
   get esPersonaReal(): boolean {
-    return this.liveness?.status === 'SUCCEEDED' && Number(this.liveness.confidence) >= 80;
+    return this.liveness?.status === 'SUCCEEDED' && Number(this.liveness.confidence) >= UMBRAL_LIVENESS;
   }
 
   async tomarFotoReferencia() {
     try {
       this.fotoReferencia = await this.rostrosService.tomarFoto();
       this.reiniciarVerificacion();
+      this.cdr.markForCheck();
     } catch (e: any) {
       // Si el usuario cierra la cámara sin tomar foto no es un error real
       if (!String(e?.message).toLowerCase().includes('cancel')) {
@@ -59,11 +85,14 @@ export class HomePage {
         throw e;
       }
       this.liveness = await this.rostrosService.obtenerResultados(this.sessionId);
+      console.log('Prueba de vida:', this.liveness.status, this.liveness.confidence);
+      this.cdr.markForCheck();
       if (this.esPersonaReal) {
         this.comparacion = await this.rostrosService.compararRostros(
           this.liveness.referenceImageBase64,
           this.fotoReferencia!.base64,
         );
+        console.log('Comparación:', this.comparacion.match, this.comparacion.similarity);
       }
     });
   }
@@ -76,6 +105,7 @@ export class HomePage {
 
   private async ejecutar(accion: () => Promise<void>) {
     this.cargando = true;
+    this.cdr.markForCheck();
     try {
       await accion();
     } catch (e: any) {
@@ -83,6 +113,7 @@ export class HomePage {
       await this.avisar('Error: ' + detalle, 'danger');
     } finally {
       this.cargando = false;
+      this.cdr.markForCheck();
     }
   }
 

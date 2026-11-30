@@ -38,7 +38,12 @@ export class RostrosService {
     if (!foto.webPath) {
       throw new Error('No se pudo obtener la foto');
     }
-    const vistaPrevia = await this.redimensionar(foto.webPath);
+    return this.procesarFoto(foto.webPath);
+  }
+
+  /** Reduce la foto y la convierte a base64. También se usa con la foto recuperada tras un reinicio de la app. */
+  async procesarFoto(webPath: string): Promise<{ vistaPrevia: string; base64: string }> {
+    const vistaPrevia = await this.redimensionar(webPath);
     // Rekognition necesita solo los bytes: se quita el prefijo "data:image/jpeg;base64,"
     const base64 = vistaPrevia.split(',')[1];
     return { vistaPrevia, base64 };
@@ -46,20 +51,25 @@ export class RostrosService {
 
   /** Lambda 1: crea la sesión de Face Liveness y devuelve el sessionId. */
   crearSesion(): Promise<string> {
-    return firstValueFrom(this.http.post<string>(environment.lambdas.crearSesion, {}));
+    return this.post<string>(environment.lambdas.crearSesion, {});
   }
 
   /** Lambda 2: resultado de la prueba de vida y la imagen de referencia que capturó Rekognition. */
   obtenerResultados(sessionId: string): Promise<ResultadoLiveness> {
-    return firstValueFrom(
-      this.http.post<ResultadoLiveness>(environment.lambdas.resultados, { sessionId })
-    );
+    return this.post<ResultadoLiveness>(environment.lambdas.resultados, { sessionId });
   }
 
   /** Lambda 3: compara el rostro de la prueba de vida con la foto de referencia. */
   compararRostros(sourceImage: string, targetImage: string): Promise<ResultadoComparacion> {
+    return this.post<ResultadoComparacion>(environment.lambdas.comparar, { sourceImage, targetImage });
+  }
+
+  // El JSON se envía como text/plain para que el WebView no haga la petición previa
+  // de CORS (OPTIONS): las Lambdas no la manejan y ya devuelven su propio
+  // Access-Control-Allow-Origin: *. Las Lambdas leen el body como texto JSON igual.
+  private post<T>(url: string, body: object): Promise<T> {
     return firstValueFrom(
-      this.http.post<ResultadoComparacion>(environment.lambdas.comparar, { sourceImage, targetImage })
+      this.http.post<T>(url, JSON.stringify(body), { headers: { 'Content-Type': 'text/plain' } })
     );
   }
 
