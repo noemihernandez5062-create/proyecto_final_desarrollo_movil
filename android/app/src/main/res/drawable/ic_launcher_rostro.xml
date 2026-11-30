@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frente del ícono: rostro con marco de escaneo, en blanco.
+     Todo queda dentro de la zona segura del ícono adaptable (círculo de 66dp al centro). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Esquinas del marco de escaneo -->
+    <path
+        android:pathData="M33,43 V38 Q33,33 38,33 H43 M65,33 H70 Q75,33 75,38 V43 M75,65 V70 Q75,75 70,75 H65 M43,75 H38 Q33,75 33,70 V65"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Cara -->
+    <path
+        android:pathData="M54,40 A14,14 0 1,1 53.99,40 Z"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3" />
+
+    <!-- Ojos -->
+    <path
+        android:pathData="M49,51 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0 M59,51 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+        android:fillColor="#FFFFFFFF" />
+
+    <!-- Sonrisa -->
+    <path
+        android:pathData="M48.5,58 Q54,63.5 59.5,58"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round" />
+
+    <!-- Línea de escaneo -->
+    <path
+        android:pathData="M29,54 H31 M77,54 H79"
+        android:fillColor="#00000000"
+        android:strokeColor="#B3FFFFFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round" />
+</vector>
